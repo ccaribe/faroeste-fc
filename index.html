@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faroeste FC – Resenha de Domingo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <img src="assets/logo.png" alt="Faroeste FC" class="logo">
+      <div>
+        <h1>FAROESTE FC</h1>
+        <p>FUTEBOL - AMIZADE - RESENHA Z/O</p>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+  </header>
+  <div id="aviso-leitura" class="aviso-leitura" hidden>Modo leitura. Para lançar ou alterar dados, use “Entrar para editar” no rodapé.</div>
+  <main id="app"></main>
+  <footer class="rodape">
+    <button data-a="export">Exportar dados</button>
+    <button data-a="import">Importar dados</button>
+    <button data-a="login" id="btn-login">Entrar para editar</button>
+    <input type="file" id="arquivo" accept="application/json" hidden>
+  </footer>
+  <script src="logic.js"></script>
+  <script src="calendar.js"></script>
+  <script src="players.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
