@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS estado (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  dados TEXT NOT NULL,
+  atualizado TEXT NOT NULL
+);
