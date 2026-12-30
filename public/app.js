@@ -125,7 +125,7 @@ function years() {
 
 // ---------- Views ----------
 function renderNav() {
-  var items = [['ranking', 'Classificação'], ['estatisticas', 'Estatísticas'], ['calendario', 'Calendário'], ['domingos', 'Domingos'], ['jogadores', 'Jogadores']];
+  var items = [['ranking', 'Classificação'], ['ouroprata', 'Ouro/Prata'], ['estatisticas', 'Estatísticas'], ['calendario', 'Calendário'], ['domingos', 'Domingos'], ['jogadores', 'Jogadores']];
   var cur = ui.view === 'domingo' ? 'domingos' : ui.view;
   $nav.innerHTML = items.map(function (i) {
     return '<button data-a="nav" data-v="' + i[0] + '" class="' + (cur === i[0] ? 'on' : '') + '">' + i[1] + '</button>';
@@ -174,6 +174,33 @@ function viewRanking() {
     '<div class="card tabela-wrap">' + (rows.length
       ? '<table class="rank"><thead><tr><th>#</th>' + head + '</tr></thead><tbody>' + body + '</tbody></table>'
       : '<p class="vazio">Nenhum jogador cadastrado ainda.</p>') + '</div>';
+}
+
+// Times Ouro/Prata: ordem da Classificação geral (pontos, títulos, vices, menos "- 1", nome).
+// Ouro = 6 melhores jogadores de linha + melhor goleiro; Prata = 7º ao 12º de linha + 2º goleiro; Demais = o resto.
+function viewOuroPrata() {
+  var tot = Logic.playerTotals(state, ui.year);
+  var rows = Object.keys(tot).map(function (k) { return tot[k]; }).sort(function (a, b) {
+    return (b.pontos - a.pontos) || (b.campeao - a.campeao) || (b.vice - a.vice) || (a.ultimo - b.ultimo) || a.nome.localeCompare(b.nome);
+  });
+  var linha = rows.filter(function (r) { return r.pos !== 'Goleiro'; });
+  var gks = rows.filter(function (r) { return r.pos === 'Goleiro'; });
+  var grupos = [
+    ['ouro', 'Time Ouro', '6 primeiros jogadores de linha + 1º goleiro', linha.slice(0, 6).concat(gks.slice(0, 1))],
+    ['prata', 'Time Prata', '7º ao 12º jogador de linha + 2º goleiro', linha.slice(6, 12).concat(gks.slice(1, 2))],
+    ['bronze', 'Demais jogadores', 'Restante dos jogadores de linha e goleiros', linha.slice(12).concat(gks.slice(2))]
+  ];
+  var quadro = function (g) {
+    var body = g[3].map(function (r, i) {
+      return '<tr><td>' + (i + 1) + '</td><td class="nome">' + esc(r.nome) + '</td><td>' + esc(r.pos) +
+        '</td><td class="destaque ' + (r.pontos < 0 ? 'neg' : '') + '">' + r.pontos + '</td><td>' + r.campeao + '</td><td>' + r.vice + '</td><td>' + r.ultimo + '</td></tr>';
+    }).join('');
+    return '<div class="card tabela-wrap quadro-' + g[0] + '"><h3>' + g[1] + ' <small class="regra-card">' + g[2] + '</small></h3>' + (g[3].length
+      ? '<table class="rank"><thead><tr><th>#</th><th class="nome">Jogador</th><th>Posição</th><th>Pontos</th><th>Títulos</th><th>Vice</th><th>- 1</th></tr></thead><tbody>' + body + '</tbody></table>'
+      : '<p class="vazio">Nenhum jogador neste grupo.</p>') + '</div>';
+  };
+  return '<div class="barra"><h2>Ouro / Prata <small class="regra">Mesma pontuação e desempate da Classificação geral de ' + ui.year + '</small></h2>' + yearSelect() + '</div>' +
+    '<div class="estat-grid">' + grupos.map(quadro).join('') + '</div>';
 }
 
 function fmt(n, d) { return n.toFixed(d).replace('.', ','); }
@@ -486,7 +513,7 @@ function viewSunday() {
 function render() {
   renderNav();
   var v = ui.view;
-  $app.innerHTML = v === 'ranking' ? viewRanking() : v === 'jogadores' ? viewJogadores() :
+  $app.innerHTML = v === 'ranking' ? viewRanking() : v === 'ouroprata' ? viewOuroPrata() : v === 'jogadores' ? viewJogadores() :
     v === 'estatisticas' ? viewEstatisticas() : v === 'calendario' ? viewCalendario() : v === 'domingo' ? viewSunday() : viewDomingos();
   applyLeitura();
 }

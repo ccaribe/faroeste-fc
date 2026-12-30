@@ -164,3 +164,11 @@ table.rank tr.pos2, table.rank tr.pos2 td { background: #d9dee6 !important; font
 table.rank tr.pos3, table.rank tr.pos3 td { background: #f3d2b0 !important; font-weight: 600; }
 table.rank tr.pos4, table.rank tr.pos4 td { background: #cfe6ff !important; }
 table.rank tr.pos5, table.rank tr.pos5 td { background: #d4f1d9 !important; }
+
+/* Ouro / Prata */
+.quadro-ouro { background: #fff3b0 !important; border: 3px solid #d4a500; }
+.quadro-prata { background: #e4e7ec !important; border: 3px solid #9aa3ad; }
+.quadro-bronze { background: #f1d9bf !important; border: 3px solid #a8692b; }
+.quadro-ouro h3 { color: #7a5a00; } .quadro-prata h3 { color: #4a525c; } .quadro-bronze h3 { color: #6e3f12; }
+.quadro-ouro table.rank th, .quadro-prata table.rank th, .quadro-bronze table.rank th { background: rgba(0,0,0,.08); color: #111; }
+.quadro-ouro table.rank td, .quadro-prata table.rank td, .quadro-bronze table.rank td { background: transparent; }
