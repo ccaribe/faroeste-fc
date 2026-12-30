@@ -142,7 +142,7 @@ var COLS = [
   ['nome', 'Jogador'], ['pos', 'Posição'], ['pontos', 'Pontuação'], ['campeao', 'Títulos'],
   ['vice', 'Vice'], ['ultimo', '- 1'], ['gols', 'Gols'], ['assist', 'Assistências'],
   ['zagueiro', 'P. de Defesa'], ['coringa', 'Coringa'], ['capitao', 'Capitão'],
-  ['melhor', 'Melhor do Domingo'], ['presencas', 'Presença'], ['pct', '% Presença']
+  ['melhor', 'Melhor do Domingo'], ['faltas', 'Faltas'], ['presencas', 'Presença'], ['pct', '% Presença']
 ];
 
 function viewRanking() {
@@ -168,7 +168,7 @@ function viewRanking() {
       '</td><td class="destaque ' + (r.pontos < 0 ? 'neg' : '') + '">' + r.pontos + '</td><td>' +
       r.campeao + '</td><td>' + r.vice + '</td><td>' + r.ultimo + '</td><td>' + r.gols + '</td><td>' +
       r.assist + '</td><td>' + r.zagueiro + '</td><td>' + (r.pos === 'Goleiro' ? '–' : String(r.coringa).replace('.', ',')) + '</td><td>' + r.capitao + '</td><td>' +
-      r.melhor + '</td><td>' + r.presencas + '</td><td>' + r.pct + '%</td></tr>';
+      r.melhor + '</td><td>' + r.faltas + '</td><td>' + r.presencas + '</td><td>' + r.pct + '%</td></tr>';
   }).join('');
   return '<div class="barra"><h2>Classificação geral <small class="regra">Desempate (mesma pontuação): 1º mais títulos · 2º mais vices · 3º menos "- 1"</small></h2>' + yearSelect() + '</div>' +
     '<div class="card tabela-wrap">' + (rows.length
@@ -212,6 +212,7 @@ function viewEstatisticas() {
   var gol = por(all.filter(function (r) { return r.gk.jogos > 0; }), function (a, b) {
     return (a.gk.gs / a.gk.jogos - b.gk.gs / b.gk.jogos) || (b.gk.cs - a.gk.cs);
   });
+  var falt = por(all.filter(function (r) { return r.faltas > 0; }), function (a, b) { return b.faltas - a.faltas; });
   var zag = por(all.filter(function (r) { return r.pos === 'Zagueiro' && r.jogos > 0; }), function (a, b) {
     return (b.zagueiro - a.zagueiro) || (a.gs / a.jogos - b.gs / b.jogos);
   });
@@ -228,6 +229,8 @@ function viewEstatisticas() {
       ['Jogos sem sofrer gols', function (r) { return r.gk.cs; }]], gol) +
     estTable('Zagueiros', [nome, num('Ponto de defesa', 'zagueiro'), num('Gols sofridos', 'gs'),
       ['Média gols sofridos', function (r) { return fmt(r.gs / r.jogos, 2); }], num('Jogos sem sofrer gols', 'cs')], zag) +
+    estTable('Faltas <small class="regra-card">Cada falta (F) vale −1 ponto no domingo.</small>', [nome, num('Faltas', 'faltas'), num('Presenças', 'presencas'),
+      ['Domingos', function (r) { return r.datasFaltas.slice().sort().map(function (d) { return fmtDate(d).slice(0, 5); }).join(', '); }]], falt) +
     '</div>';
 }
 
@@ -302,7 +305,8 @@ function sumulaCard(s) {
   var m = s.matches[sm.i], ev = m.ev || { g: {}, a: {}, og: {} }, sc = Logic.sumulaScore(s, m);
   var teamCol = function (id) {
     var t = s.teams[id], gols = 0, ass = 0;
-    t.players.forEach(function (pid) { gols += ev.g[pid] || 0; ass += ev.a[pid] || 0; });
+    var ativos = t.players.filter(function (pid) { return !Logic.absent(s, pid); });
+    ativos.forEach(function (pid) { gols += ev.g[pid] || 0; ass += ev.a[pid] || 0; });
     var ctl = function (k, pid, bloqueiaMais) {
       var n = ev[k][pid] || 0, d = 'data-a="ev" data-k="' + k + '" data-pid="' + pid + '"';
       return '<span class="ctl"><button class="sbtn" ' + d + ' data-d="-1" ' + (n ? '' : 'disabled') + '>−</button><b>' + n +
@@ -310,7 +314,7 @@ function sumulaCard(s) {
     };
     // Sem bloqueio (a ordem dos lançamentos varia): só avisa quando as assistências não fecham com os gols.
     var avisos = [];
-    var linhas = t.players.map(function (pid) {
+    var linhas = ativos.map(function (pid) {
       var g = ev.g[pid] || 0, a = ev.a[pid] || 0, outros = gols - g;
       var erro = a > outros;
       if (erro) avisos.push(esc(pname(pid)) + ': ' + a + ' assist. para ' + outros + ' gol(s) de outros jogadores');
@@ -363,9 +367,11 @@ function viewSunday() {
     }
     var lis = t.players.map(function (pid) {
       var d = 'data-color="' + c.id + '" data-pid="' + pid + '"';
-      return '<li><span>' + esc(pname(pid)) + '</span>' +
+      var falta = Logic.absent(s, pid);
+      return '<li class="' + (falta ? 'faltou' : '') + '"><span>' + esc(pname(pid)) + '</span>' +
         '<button title="Capitão" data-a="cap" ' + d + ' class="' + (t.captain === pid ? 'on' : '') + '">C</button>' +
         '<button title="Goleiro" data-a="gk" ' + d + ' class="' + (t.gk === pid ? 'on' : '') + '">G</button>' +
+        '<button title="Faltou (-1 ponto no domingo)" data-a="falta" ' + d + ' class="falta ' + (falta ? 'on' : '') + '">F</button>' +
         '<button title="Remover" data-a="rm" ' + d + '>×</button></li>';
     }).join('');
     var sel = '<select data-c="add-to-team" data-color="' + c.id + '"><option value="">+ jogador</option>' +
@@ -447,9 +453,10 @@ function viewSunday() {
 
   var ds = Logic.dayStats(s), usaSumula = Logic.usesSumula(s);
   var stats = Logic.activeTeams(s).map(function (id) {
-    return s.teams[id].players.map(function (pid) {
+    var ativos = s.teams[id].players.filter(function (pid) { return !Logic.absent(s, pid); });
+    return ativos.map(function (pid) {
       var x = ds[pid] || {};
-      return '<tr><td class="nome">' + teamTag(id) + (pid === s.teams[id].players[0] ? aviso(id) : '') + '</td><td class="nome">' + esc(pname(pid)) + '</td>' +
+      return '<tr><td class="nome">' + teamTag(id) + (pid === ativos[0] ? aviso(id) : '') + '</td><td class="nome">' + esc(pname(pid)) + '</td>' +
         (usaSumula ? '<td>' + (x.g || 0) + '</td><td>' + (x.a || 0) + '</td></tr>' :
         '<td><input type="number" min="0" data-c="stat" data-k="g" data-pid="' + pid + '" value="' + (x.g || 0) + '"></td>' +
         '<td><input type="number" min="0" data-c="stat" data-k="a" data-pid="' + pid + '" value="' + (x.a || 0) + '"></td></tr>');
@@ -457,7 +464,7 @@ function viewSunday() {
   }).join('');
 
   var pOpts = function (sel) {
-    return '<option value="">—</option>' + assigned.map(function (pid) {
+    return '<option value="">—</option>' + assigned.filter(function (pid) { return !Logic.absent(s, pid); }).map(function (pid) {
       return '<option value="' + pid + '" ' + (pid === sel ? 'selected' : '') + '>' + esc(pname(pid)) + '</option>';
     }).join('');
   };
@@ -465,7 +472,7 @@ function viewSunday() {
   return '<div class="barra"><h2>Domingo ' + fmtDate(s.date) + (s.label ? ' · ' + esc(s.label) : '') + '</h2><input type="date" data-c="date" value="' + s.date + '">' +
     '<button class="ac perigo" data-a="del-sunday">Excluir domingo</button></div>' +
     (Logic.isCopa(s) ? '<div class="cal-evento">COPA — campeonato à parte: não conta nas estatísticas da classificação geral</div>' : '') +
-    '<div class="card"><h3>Times (C = capitão, G = goleiro)</h3><div class="times">' + teams + '</div></div>' +
+    '<div class="card"><h3>Times (C = capitão, G = goleiro, F = faltou: −1 ponto)</h3><div class="times">' + teams + '</div></div>' +
     '<div class="dia-cols">' +
     (s.matches.length ? '<div class="card tabela-wrap"><h3>Classificação do dia</h3>' + classif + '</div>' : '') +
     '<div class="card"><h3>Jogos</h3>' + jogos + '</div></div>' +
@@ -518,6 +525,7 @@ function openNewSunday(date, label) {
 function removeFromTeam(s, color, pid) {
   var t = team(s, color);
   t.players = t.players.filter(function (x) { return x !== pid; });
+  if (s.faltas) delete s.faltas[pid];
   if (t.captain === pid) t.captain = null;
   if (t.gk === pid) t.gk = null;
 }
@@ -587,6 +595,10 @@ document.addEventListener('click', function (e) {
   }
   else if (a === 'cap') { var t = team(s, el.dataset.color); t.captain = t.captain === el.dataset.pid ? null : el.dataset.pid; }
   else if (a === 'gk') { var g = team(s, el.dataset.color); g.gk = g.gk === el.dataset.pid ? null : el.dataset.pid; }
+  else if (a === 'falta') {
+    s.faltas = s.faltas || {};
+    if (s.faltas[el.dataset.pid]) delete s.faltas[el.dataset.pid]; else s.faltas[el.dataset.pid] = true;
+  }
   else if (a === 'rm') {
     if (!confirm('Remover ' + pname(el.dataset.pid) + ' do time ' + Logic.colorName(el.dataset.color) + '?')) return;
     removeFromTeam(s, el.dataset.color, el.dataset.pid);

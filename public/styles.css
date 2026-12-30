@@ -154,3 +154,7 @@ table.sum tr.alerta td { background: #ffe3e3 !important; }
 .aviso-leitura { background: #fff3c4; color: #5a4310; text-align: center; padding: 8px 12px; font-size: .9rem; border-bottom: 1px solid #e0c85a; }
 body.leitura [data-a="import"] { display: none; }
 body.leitura main button:disabled, body.leitura main select:disabled, body.leitura main input:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Falta (F) na escalação */
+.time li.faltou span { text-decoration: line-through; opacity: .55; }
+.time li button.falta.on { background: #d93636; border-color: #7a1010; color: #fff; font-weight: 800; }
