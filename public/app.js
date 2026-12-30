@@ -426,6 +426,7 @@ function viewSunday() {
     tile('🎯', 'Líder em assistências', hl.assist ? nomes(hl.assist.pids) : '', hl.assist ? hl.assist.valor + ' assistência(s)' : 'Nenhuma assistência lançada') +
     tile('🛡️', 'Zagueiro menos vazado', hl.zagueiro ? nomes(hl.zagueiro.pids) : '', hl.zagueiro ? hl.zagueiro.gc + ' gol(s) sofrido(s) pelo time' : (Logic.isComplete(s) ? 'Nenhum zagueiro no time menos vazado' : aguarda)) +
     tile('🧤', 'Goleiro menos vazado', hl.goleiro ? nomes(hl.goleiro.pids) : '', hl.goleiro ? hl.goleiro.gc + ' gol(s) sofrido(s) pelo time' : (Logic.isComplete(s) ? 'Nenhum goleiro na rodada (marque G no time)' : aguarda)) +
+    tile('⭐', 'Melhor do domingo', s.best && player(s.best) ? nomes([s.best]) : '', s.best && player(s.best) ? '' : 'Ainda não definido (escolha em "Melhor do domingo")') +
     '</div>';
 
   var day = Logic.dayPlayerPoints(s), done = Logic.isComplete(s);
