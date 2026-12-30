@@ -205,10 +205,16 @@ var Logic = (function () {
     st.forEach(function (row, i) {
       var pts = rankPoints(st.length, i);
       s.teams[row.team].players.forEach(function (pid) {
+        if (absent(s, pid)) return;
         res[pid] = { pts: pts, champion: i === 0, vice: i === 1, last: pts === -1 };
       });
     });
     return res;
+  }
+
+  // Jogador marcado com F (faltou) no domingo: perde pontos (1ª falta do ano -1, 2ª -2, 3ª -3...) e não conta presença, gols, jogos nem prêmios.
+  function absent(s, pid) {
+    return !!(s.faltas && s.faltas[pid]);
   }
 
   function participants(s) {
@@ -237,7 +243,7 @@ var Logic = (function () {
     var out = [];
     st.forEach(function (r) {
       if (r.gc !== min) return;
-      s.teams[r.team].players.forEach(function (pid) { if (!soZagueiros || pos[pid] === 'Zagueiro') out.push(pid); });
+      s.teams[r.team].players.forEach(function (pid) { if (!absent(s, pid) && (!soZagueiros || pos[pid] === 'Zagueiro')) out.push(pid); });
     });
     return out;
   }
@@ -246,6 +252,7 @@ var Logic = (function () {
   function topStat(s, key) {
     var best = 0, pids = [], ds = dayStats(s);
     participants(s).forEach(function (pid) {
+      if (absent(s, pid)) return;
       var v = (ds[pid] || {})[key] || 0;
       if (v > best) { best = v; pids = [pid]; } else if (v === best && v > 0) pids.push(pid);
     });
@@ -261,7 +268,7 @@ var Logic = (function () {
     var cand = [];
     standings(s).forEach(function (r) {
       var t = s.teams[r.team];
-      var gks = t.gk ? [t.gk] : t.players.filter(function (pid) { return pos[pid] === 'Goleiro'; });
+      var gks = (t.gk ? [t.gk] : t.players.filter(function (pid) { return pos[pid] === 'Goleiro'; })).filter(function (pid) { return !absent(s, pid); });
       if (gks.length) cand.push({ gc: r.gc, pids: gks });
     });
     if (!cand.length) return null;
@@ -276,7 +283,7 @@ var Logic = (function () {
     var done = isComplete(s), st = done ? standings(s) : [];
     var zag = defenseWinners(s, players, true);
     return {
-      campeao: done ? { team: st[0].team, pids: s.teams[st[0].team].players } : null,
+      campeao: done ? { team: st[0].team, pids: s.teams[st[0].team].players.filter(function (pid) { return !absent(s, pid); }) } : null,
       artilheiro: topStat(s, 'g'),
       assist: topStat(s, 'a'),
       zagueiro: zag.length ? { gc: Math.min.apply(null, st.map(function (r) { return r.gc; })), pids: zag } : null,
@@ -303,9 +310,9 @@ var Logic = (function () {
           j++; gc += sof; if (sof === 0) cs++;
         });
         var t = s.teams[id];
-        var gks = t.gk ? [t.gk] : t.players.filter(function (pid) { return pos[pid] === 'Goleiro'; });
+        var gks = (t.gk ? [t.gk] : t.players.filter(function (pid) { return pos[pid] === 'Goleiro'; })).filter(function (pid) { return !absent(s, pid); });
         t.players.forEach(function (pid) {
-          var o = out[pid];
+          var o = absent(s, pid) ? null : out[pid];
           if (o) { o.jogos += j; o.gs += gc; o.cs += cs; }
         });
         gks.forEach(function (pid) {
@@ -328,10 +335,11 @@ var Logic = (function () {
     state.players.forEach(function (p) {
       tot[p.id] = {
         id: p.id, nome: p.nome, pos: p.pos, presencas: 0, capitao: 0, campeao: 0, vice: 0, ultimo: 0,
-        gols: 0, assist: 0, zagueiro: 0, melhor: 0, coringa: 0, pontos: 0
+        gols: 0, assist: 0, zagueiro: 0, melhor: 0, coringa: 0, pontos: 0, faltas: 0, datasFaltas: []
       };
     });
-    state.sundays.forEach(function (s) {
+    // Em ordem de data: a falta de ordem N no ano vale -N pontos (1ª -1, 2ª -2, 3ª -3...).
+    state.sundays.slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }).forEach(function (s) {
       if (String(s.date).slice(0, 4) !== String(year) || isCopa(s)) return;
       var day = dayPlayerPoints(s);
       var defs = defenseWinners(s, state.players);
@@ -339,6 +347,7 @@ var Logic = (function () {
       participants(s).forEach(function (pid) {
         var t = tot[pid];
         if (!t) return;
+        if (absent(s, pid)) { t.faltas++; t.datasFaltas.push(s.date); t.pontos -= t.faltas; return; }
         t.presencas++;
         var st = ds[pid] || {};
         t.gols += st.g || 0;
@@ -357,7 +366,7 @@ var Logic = (function () {
       });
       activeTeams(s).forEach(function (id) {
         var c = s.teams[id].captain;
-        if (c && tot[c]) tot[c].capitao++;
+        if (c && tot[c] && !absent(s, c)) tot[c].capitao++;
       });
     });
     return tot;
@@ -375,6 +384,6 @@ var Logic = (function () {
     COLORS: COLORS, POSITIONS: POSITIONS, colorName: colorName, activeTeams: activeTeams,
     syncMatches: syncMatches, playerGameStats: playerGameStats, highlights: highlights, goalCheck: goalCheck, usesSumula: usesSumula, sumulaScore: sumulaScore, syncSumulaScore: syncSumulaScore, dayStats: dayStats, matchKey: matchKey, matchStatus: matchStatus, played: played, isComplete: isComplete, standings: standings,
     rankPoints: rankPoints, dayPlayerPoints: dayPlayerPoints, participants: participants,
-    teamOf: teamOf, playerTotals: playerTotals
+    absent: absent, teamOf: teamOf, playerTotals: playerTotals
   };
 })();
