@@ -158,3 +158,9 @@ body.leitura main button:disabled, body.leitura main select:disabled, body.leitu
 /* Falta (F) na escalação */
 .time li.faltou span { text-decoration: line-through; opacity: .55; }
 .time li button.falta.on { background: #d93636; border-color: #7a1010; color: #fff; font-weight: 800; }
+
+/* Estatísticas: destaque do 2º ao 5º colocado (o 1º fica em amarelo, .lider) */
+table.rank tr.pos2, table.rank tr.pos2 td { background: #d9dee6 !important; font-weight: 600; }
+table.rank tr.pos3, table.rank tr.pos3 td { background: #f3d2b0 !important; font-weight: 600; }
+table.rank tr.pos4, table.rank tr.pos4 td { background: #cfe6ff !important; }
+table.rank tr.pos5, table.rank tr.pos5 td { background: #d4f1d9 !important; }

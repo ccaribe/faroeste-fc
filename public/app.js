@@ -178,10 +178,11 @@ function viewRanking() {
 
 function fmt(n, d) { return n.toFixed(d).replace('.', ','); }
 
-function estTable(titulo, cols, rows, cls) {
+// top: quantos primeiros recebem destaque (1º amarelo; 2º em diante com cores próprias).
+function estTable(titulo, cols, rows, cls, top) {
   var head = '<th>#</th>' + cols.map(function (c) { return '<th class="' + (c[2] || '') + '">' + c[0] + '</th>'; }).join('');
   var body = rows.map(function (r, i) {
-    return '<tr class="' + (i === 0 ? 'lider' : '') + '"><td>' + (i + 1) + '</td>' + cols.map(function (c) {
+    return '<tr class="' + (i === 0 ? 'lider' : (i < (top || 0) ? 'pos' + (i + 1) : '')) + '"><td>' + (i + 1) + '</td>' + cols.map(function (c) {
       return '<td class="' + (c[2] || '') + '">' + c[1](r) + '</td>';
     }).join('') + '</tr>';
   }).join('');
@@ -219,16 +220,16 @@ function viewEstatisticas() {
 
   return '<div class="barra"><h2>Estatísticas <small class="regra">Médias por jogo disputado pelo time do jogador (jogos com placar). Copa não entra.</small></h2>' + yearSelect() + '</div>' +
     '<div class="estat-grid">' +
-    estTable('Títulos', [nome, num('Títulos', 'campeao'), num('Vices', 'vice'), num('- 1', 'ultimo')], titulos) +
-    estTable('Artilheiros', [nome, num('Gols', 'gols'), ['Média de gols', function (r) { return fmt(r.mediaG, 2); }]], art) +
-    estTable('Assistências', [nome, num('Assistências', 'assist'), ['Média de assist.', function (r) { return fmt(r.mediaA, 2); }]], ass) +
+    estTable('Títulos', [nome, num('Títulos', 'campeao'), num('Vices', 'vice'), num('- 1', 'ultimo')], titulos, '', 3) +
+    estTable('Artilheiros', [nome, num('Gols', 'gols'), ['Média de gols', function (r) { return fmt(r.mediaG, 2); }]], art, '', 5) +
+    estTable('Assistências', [nome, num('Assistências', 'assist'), ['Média de assist.', function (r) { return fmt(r.mediaA, 2); }]], ass, '', 5) +
     estTable('Coringa <small class="regra-card">Soma por domingo: gol 0,5 · assistência 0,5 · vice 1 · título 2 · ponto de defesa 2 · "- 1" −1. Goleiros ficam fora.</small>', [nome, ['Coringa', function (r) { return fmt(r.coringa, 2); }], num('Gols', 'gols'), num('Assistências', 'assist'),
-      num('Ponto de defesa', 'zagueiro'), num('Títulos', 'campeao'), num('Vice', 'vice'), num('- 1', 'ultimo')], cor, 'larga') +
+      num('Ponto de defesa', 'zagueiro'), num('Títulos', 'campeao'), num('Vice', 'vice'), num('- 1', 'ultimo')], cor, 'larga', 3) +
     estTable('Goleiros', [['Goleiro', function (r) { return esc(r.nome); }, 'nome'], ['Gols sofridos', function (r) { return r.gk.gs; }],
       ['Média gols sofridos', function (r) { return fmt(r.gk.gs / r.gk.jogos, 2); }],
-      ['Jogos sem sofrer gols', function (r) { return r.gk.cs; }]], gol) +
+      ['Jogos sem sofrer gols', function (r) { return r.gk.cs; }]], gol, '', 3) +
     estTable('Zagueiros', [nome, num('Ponto de defesa', 'zagueiro'), num('Gols sofridos', 'gs'),
-      ['Média gols sofridos', function (r) { return fmt(r.gs / r.jogos, 2); }], num('Jogos sem sofrer gols', 'cs')], zag) +
+      ['Média gols sofridos', function (r) { return fmt(r.gs / r.jogos, 2); }], num('Jogos sem sofrer gols', 'cs')], zag, '', 3) +
     estTable('Faltas <small class="regra-card">A falta de ordem N no ano vale −N ponto(s): 1ª −1, 2ª −2, 3ª −3… (total −1, −3, −6…)</small>', [nome, num('Faltas', 'faltas'), ['Pontos perdidos', function (r) { return -(r.faltas * (r.faltas + 1) / 2); }], num('Presenças', 'presencas'),
       ['Domingos', function (r) { return r.datasFaltas.slice().sort().map(function (d) { return fmtDate(d).slice(0, 5); }).join(', '); }]], falt) +
     '</div>';
