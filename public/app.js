@@ -229,7 +229,7 @@ function viewEstatisticas() {
       ['Jogos sem sofrer gols', function (r) { return r.gk.cs; }]], gol) +
     estTable('Zagueiros', [nome, num('Ponto de defesa', 'zagueiro'), num('Gols sofridos', 'gs'),
       ['Média gols sofridos', function (r) { return fmt(r.gs / r.jogos, 2); }], num('Jogos sem sofrer gols', 'cs')], zag) +
-    estTable('Faltas <small class="regra-card">Cada falta (F) vale −1 ponto no domingo.</small>', [nome, num('Faltas', 'faltas'), num('Presenças', 'presencas'),
+    estTable('Faltas <small class="regra-card">A falta de ordem N no ano vale −N ponto(s): 1ª −1, 2ª −2, 3ª −3… (total −1, −3, −6…)</small>', [nome, num('Faltas', 'faltas'), ['Pontos perdidos', function (r) { return -(r.faltas * (r.faltas + 1) / 2); }], num('Presenças', 'presencas'),
       ['Domingos', function (r) { return r.datasFaltas.slice().sort().map(function (d) { return fmtDate(d).slice(0, 5); }).join(', '); }]], falt) +
     '</div>';
 }
@@ -371,7 +371,7 @@ function viewSunday() {
       return '<li class="' + (falta ? 'faltou' : '') + '"><span>' + esc(pname(pid)) + '</span>' +
         '<button title="Capitão" data-a="cap" ' + d + ' class="' + (t.captain === pid ? 'on' : '') + '">C</button>' +
         '<button title="Goleiro" data-a="gk" ' + d + ' class="' + (t.gk === pid ? 'on' : '') + '">G</button>' +
-        '<button title="Faltou (-1 ponto no domingo)" data-a="falta" ' + d + ' class="falta ' + (falta ? 'on' : '') + '">F</button>' +
+        '<button title="Faltou (penalidade crescente: 1ª falta -1, 2ª -2, 3ª -3...)" data-a="falta" ' + d + ' class="falta ' + (falta ? 'on' : '') + '">F</button>' +
         '<button title="Remover" data-a="rm" ' + d + '>×</button></li>';
     }).join('');
     var sel = '<select data-c="add-to-team" data-color="' + c.id + '"><option value="">+ jogador</option>' +
@@ -472,7 +472,7 @@ function viewSunday() {
   return '<div class="barra"><h2>Domingo ' + fmtDate(s.date) + (s.label ? ' · ' + esc(s.label) : '') + '</h2><input type="date" data-c="date" value="' + s.date + '">' +
     '<button class="ac perigo" data-a="del-sunday">Excluir domingo</button></div>' +
     (Logic.isCopa(s) ? '<div class="cal-evento">COPA — campeonato à parte: não conta nas estatísticas da classificação geral</div>' : '') +
-    '<div class="card"><h3>Times (C = capitão, G = goleiro, F = faltou: −1 ponto)</h3><div class="times">' + teams + '</div></div>' +
+    '<div class="card"><h3>Times (C = capitão, G = goleiro, F = faltou)</h3><div class="times">' + teams + '</div></div>' +
     '<div class="dia-cols">' +
     (s.matches.length ? '<div class="card tabela-wrap"><h3>Classificação do dia</h3>' + classif + '</div>' : '') +
     '<div class="card"><h3>Jogos</h3>' + jogos + '</div></div>' +

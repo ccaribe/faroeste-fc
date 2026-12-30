@@ -212,7 +212,7 @@ var Logic = (function () {
     return res;
   }
 
-  // Jogador marcado com F (faltou) no domingo: perde -1 ponto e não conta presença, gols, jogos nem prêmios.
+  // Jogador marcado com F (faltou) no domingo: perde pontos (1ª falta do ano -1, 2ª -2, 3ª -3...) e não conta presença, gols, jogos nem prêmios.
   function absent(s, pid) {
     return !!(s.faltas && s.faltas[pid]);
   }
@@ -338,7 +338,8 @@ var Logic = (function () {
         gols: 0, assist: 0, zagueiro: 0, melhor: 0, coringa: 0, pontos: 0, faltas: 0, datasFaltas: []
       };
     });
-    state.sundays.forEach(function (s) {
+    // Em ordem de data: a falta de ordem N no ano vale -N pontos (1ª -1, 2ª -2, 3ª -3...).
+    state.sundays.slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }).forEach(function (s) {
       if (String(s.date).slice(0, 4) !== String(year) || isCopa(s)) return;
       var day = dayPlayerPoints(s);
       var defs = defenseWinners(s, state.players);
@@ -346,7 +347,7 @@ var Logic = (function () {
       participants(s).forEach(function (pid) {
         var t = tot[pid];
         if (!t) return;
-        if (absent(s, pid)) { t.faltas++; t.datasFaltas.push(s.date); t.pontos -= 1; return; }
+        if (absent(s, pid)) { t.faltas++; t.datasFaltas.push(s.date); t.pontos -= t.faltas; return; }
         t.presencas++;
         var st = ds[pid] || {};
         t.gols += st.g || 0;
