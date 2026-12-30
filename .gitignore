@@ -1,3 +1,7 @@
 faroeste.db
 .bob/
 .DS_Store
+
+# Arquivos locais e backups
+Arquivo.zip
+public_backup/
